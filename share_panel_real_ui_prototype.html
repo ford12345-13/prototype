@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>分享面板-邀请码归因原型</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#0d0d0f;
+    font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+    padding:40px;
+  }
+  h1 { color:#eee; font-size:18px; text-align:center; margin-bottom:6px; }
+  .sub-h1 { color:#888; font-size:13px; text-align:center; margin-bottom:36px; }
+  .flow { display:flex; flex-wrap:wrap; gap:48px; justify-content:center; align-items:flex-start; }
+  .col { display:flex; flex-direction:column; align-items:center; }
+  .label {
+    text-align:center; color:#c4b5fd; font-size:13px; font-weight:600;
+    margin-bottom:14px; background:rgba(124,58,237,0.15); padding:5px 12px; border-radius:20px;
+  }
+
+  /* 手机外框 */
+  .phone {
+    width:320px;
+    border-radius:36px;
+    background:#000;
+    box-shadow:0 20px 50px rgba(0,0,0,0.6);
+    overflow:hidden;
+  }
+  .status-bar {
+    height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 18px;
+    color:#fff;
+    font-size:13px;
+    font-weight:600;
+  }
+  .status-icons { display:flex; align-items:center; gap:4px; font-size:11px; }
+  .top-bar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:6px 16px 14px;
+  }
+  .back-arrow { color:#fff; font-size:18px; }
+  .hexagon { width:26px;height:26px; border:1.5px solid #555; border-radius:6px; }
+
+  .user-row {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 16px 16px;
+  }
+  .avatar { width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#4ade80,#16a34a); flex-shrink:0; }
+  .user-info .addr { color:#fff; font-size:14px; font-weight:600; }
+  .user-info .mail { color:#999; font-size:11px; margin-top:2px; display:flex; align-items:center; gap:4px; }
+
+  /* 分享弹层 */
+  .sheet {
+    background:#1c1c1e;
+    border-radius:24px 24px 0 0;
+    padding:18px 16px 20px;
+  }
+  .sheet-head {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:16px;
+  }
+  .sheet-head .t { color:#fff; font-size:18px; font-weight:700; }
+  .sheet-head .x { color:#888; font-size:18px; }
+
+  /* 海报 */
+  .poster { border-radius:20px; overflow:hidden; background:#0a0a0c; }
+  .poster-main {
+    position:relative; height:300px;
+    background: radial-gradient(circle at 50% 60%, #2a0a55 0%, #120a20 55%, #0a0a0c 100%);
+    overflow:hidden;
+  }
+  .poster-main .title {
+    position:absolute; top:20px; left:0; right:0; text-align:center; color:#fff;
+    font-weight:700; font-size:14px; line-height:1.5; padding:0 14px;
+  }
+  .poster-main .sub { font-weight:400; font-size:11px; display:block; margin-top:3px; }
+  .bull-icon { position:absolute; bottom:34px; left:50%; transform:translateX(-50%); width:86px; height:86px; }
+  .bull-icon svg { width:100%; height:100%; filter: drop-shadow(0 0 20px #8b5cf6); }
+  .arrow-deco { position:absolute; top:56px; right:10px; width:104px; opacity:0.85; }
+
+  .poster-footer {
+    background:#f4f4f6; padding:12px 14px; display:flex;
+    align-items:center; justify-content:space-between; gap:10px;
+  }
+  .footer-left-v2 { display:flex; flex-direction:row; align-items:center; gap:8px; }
+  .scan-line { font-size:10.5px; color:#222; font-weight:500; }
+  .invite-line-v2 { font-size:10.5px; color:#222; }
+  .invite-line-v2 b { font-size:12.5px; font-weight:800; color:#111; letter-spacing:0.5px; }
+  .gen-tip { font-size:10.5px; color:#888; }
+  .qr-box { width:56px;height:56px; background:#fff; border:1px solid #ddd; border-radius:7px; padding:3px; flex-shrink:0; }
+  .qr-placeholder {
+    width:100%;height:100%;
+    background-image:
+      repeating-linear-gradient(0deg, #111 0 3px, transparent 3px 6px),
+      repeating-linear-gradient(90deg, #111 0 3px, transparent 3px 6px);
+    background-size:6px 6px; opacity:0.85;
+  }
+  .qr-placeholder.dim { opacity:0.25; }
+  .logo-mark { width:26px;height:26px;background:#0a0a0c;border-radius:7px;display:flex;align-items:center;justify-content:center; }
+  .logo-mark svg { width:16px;height:16px; }
+  .footer-text { flex:1; }
+  .footer-text .brand { font-size:15px; font-weight:800; color:#111; letter-spacing:0.3px; }
+  .footer-text .desc { font-size:9.5px; color:#555; margin-top:2px; }
+
+  /* 轻提示条 - 嵌入在海报和按钮之间，不抢主视觉 */
+  .nudge-bar {
+    margin-top:12px;
+    background:rgba(124,58,237,0.12);
+    border:1px solid rgba(124,58,237,0.35);
+    border-radius:12px;
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .nudge-bar .ic { font-size:15px; }
+  .nudge-bar .txt { font-size:11.5px; color:#d4c5fa; flex:1; line-height:1.4; }
+  .nudge-bar .txt b { color:#c4b5fd; }
+  .nudge-bar .go { font-size:11.5px; color:#a855f7; font-weight:700; white-space:nowrap; }
+
+  /* 底部按钮 */
+  .btn-row { display:flex; gap:10px; margin-top:16px; }
+  .btn { flex:1; text-align:center; padding:13px 0; border-radius:24px; font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .btn-save { background:#2c2c2e; color:#ddd; }
+  .btn-share { background:#7c3aed; color:#fff; }
+
+  .annotation { width:320px; margin-top:14px; font-size:12px; color:#aaa; line-height:1.7; }
+  .annotation b { color:#c4b5fd; }
+
+  .legend {
+    max-width:980px; margin:48px auto 0; background:#161618; border-radius:14px;
+    padding:20px 24px; color:#ccc; font-size:13px; line-height:1.9;
+  }
+  .legend h3 { color:#fff; font-size:14px; margin-bottom:10px; }
+  .legend b { color:#c4b5fd; }
+</style>
+</head>
+<body>
+
+<h1>分享面板 · 邀请码归因 — 还原真实UI结构</h1>
+<div class="sub-h1">基于实拍截图布局：顶栏+用户信息+分享弹层(海报+保存/分享按钮)</div>
+
+<div class="flow">
+
+  <!-- 状态1：已有邀请码 -->
+  <div class="col">
+    <div class="label">已创建邀请码</div>
+    <div class="phone">
+      <div class="status-bar" style="background:#000;">
+        <span>18:51</span>
+        <span class="status-icons">📶 📡 🔋</span>
+      </div>
+      <div class="top-bar" style="background:#000;">
+        <span class="back-arrow">←</span>
+        <span class="hexagon"></span>
+      </div>
+      <div class="user-row" style="background:#000;">
+        <div class="avatar"></div>
+        <div class="user-info">
+          <div class="addr">0x11c...9c65b</div>
+          <div class="mail">✉ ford@xtechgroup.io 🔒</div>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><div class="t">分享</div><div class="x">×</div></div>
+        <div class="poster">
+          <div class="poster-main">
+            <div class="title">去中心化交易所 Mobile No.1<span class="sub">毫秒级行情 极速交易</span></div>
+            <svg class="arrow-deco" viewBox="0 0 200 140"><polyline points="10,120 60,80 100,95 180,20" stroke="#8b5cf6" stroke-width="6" fill="none" stroke-linecap="round"/><polygon points="180,20 160,28 188,40" fill="#8b5cf6"/></svg>
+            <div class="bull-icon"><svg viewBox="0 0 100 100"><path d="M50 15 C30 15 20 35 25 50 C15 55 15 70 25 75 C35 85 65 85 75 75 C85 70 85 55 75 50 C80 35 70 15 50 15 Z" fill="#fff"/><circle cx="50" cy="60" r="14" fill="#7c3aed"/></svg></div>
+          </div>
+          <div class="poster-footer">
+            <div class="footer-left-v2">
+              <div class="scan-line">扫描二维码,注册XBIT</div>
+              <div class="invite-line-v2">邀请码: <b>231432546</b></div>
+            </div>
+            <div class="qr-box"><div class="qr-placeholder"></div></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="btn btn-save">⬇ 保存</div>
+          <div class="btn btn-share">⤴ 分享</div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">与现状UI一致，<b>仅替换海报底部二维码与文字</b>为专属邀请二维码+邀请码，不增加任何弹层或提示，体验零变化。</div>
+  </div>
+
+  <!-- 状态2：无邀请码，弱提示不拦截 -->
+  <div class="col">
+    <div class="label">未创建邀请码</div>
+    <div class="phone">
+      <div class="status-bar" style="background:#000;">
+        <span>18:51</span>
+        <span class="status-icons">📶 📡 🔋</span>
+      </div>
+      <div class="top-bar" style="background:#000;">
+        <span class="back-arrow">←</span>
+        <span class="hexagon"></span>
+      </div>
+      <div class="user-row" style="background:#000;">
+        <div class="avatar"></div>
+        <div class="user-info">
+          <div class="addr">0x11c...9c65b</div>
+          <div class="mail">✉ ford@xtechgroup.io 🔒</div>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><div class="t">分享</div><div class="x">×</div></div>
+        <div class="poster">
+          <div class="poster-main">
+            <div class="title">去中心化交易所 Mobile No.1<span class="sub">毫秒级行情 极速交易</span></div>
+            <svg class="arrow-deco" viewBox="0 0 200 140"><polyline points="10,120 60,80 100,95 180,20" stroke="#8b5cf6" stroke-width="6" fill="none" stroke-linecap="round"/><polygon points="180,20 160,28 188,40" fill="#8b5cf6"/></svg>
+            <div class="bull-icon"><svg viewBox="0 0 100 100"><path d="M50 15 C30 15 20 35 25 50 C15 55 15 70 25 75 C35 85 65 85 75 75 C85 70 85 55 75 50 C80 35 70 15 50 15 Z" fill="#fff"/><circle cx="50" cy="60" r="14" fill="#7c3aed"/></svg></div>
+          </div>
+          <div class="poster-footer">
+            <div class="footer-left-v2">
+              <div class="logo-mark"><svg viewBox="0 0 100 100"><path d="M50 20 C35 20 28 35 32 46 C24 50 24 62 32 66 C40 74 60 74 68 66 C76 62 76 50 68 46 C72 35 65 20 50 20 Z" fill="#fff"/></svg></div>
+            </div>
+            <div class="footer-text">
+              <div class="brand">XBIT.com</div>
+              <div class="desc">去中心化交易所(DEX)</div>
+            </div>
+            <div class="qr-box"><div class="qr-placeholder dim"></div></div>
+          </div>
+        </div>
+        <div class="nudge-bar">
+          <div class="ic">🎁</div>
+          <div class="txt">创建专属邀请码，<b>最高拿20%返佣</b></div>
+          <div class="go">去创建 ›</div>
+        </div>
+        <div class="btn-row">
+          <div class="btn btn-save">⬇ 保存</div>
+          <div class="btn btn-share">⤴ 分享</div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">海报先用<b>通用二维码兜底</b>展示，「保存」「分享」按钮可正常点击，<b>不阻断主流程</b>。在海报与按钮之间插入一条<b>轻提示条</b>，点击「去创建」跳转邀请好友页完成创建，创建完返回本页面，此时变为左侧已有邀请码态。</div>
+  </div>
+
+</div>
+
+<div class="flow" style="margin-top:48px;">
+  <!-- 状态3：点击去创建后弹出创建邀请码弹窗 -->
+  <div class="col">
+    <div class="label">点击「去创建」→ 弹出创建邀请码弹窗</div>
+    <div class="phone">
+      <div class="status-bar" style="background:#000;">
+        <span>18:51</span>
+        <span class="status-icons">📶 📡 🔋</span>
+      </div>
+      <div class="top-bar" style="background:#000;">
+        <span class="back-arrow">←</span>
+        <span class="hexagon"></span>
+      </div>
+      <div class="user-row" style="background:#000;">
+        <div class="avatar"></div>
+        <div class="user-info">
+          <div class="addr">0x11c...9c65b</div>
+          <div class="mail">✉ ford@xtechgroup.io 🔒</div>
+        </div>
+      </div>
+      <div class="sheet" style="position:relative; height:430px;">
+        <div class="sheet-mask">
+          <div class="create-modal">
+            <div class="cm-head"><div class="cm-t">创建邀请码</div><div class="cm-x">×</div></div>
+            <div class="cm-label"><span class="star">*</span> 邀请码</div>
+            <div class="cm-input">输入您的专属邀请码</div>
+            <div class="cm-hint">邀请码需为5~15位字符，创建成功后不可修改</div>
+            <div class="cm-label"><span class="star">*</span> 设置受邀人返佩比例</div>
+            <div class="cm-input">0~19%</div>
+            <div class="ratio-cards">
+              <div class="r-card"><div class="num">--</div><div class="txt2">受邀人返佩</div></div>
+              <div class="r-card"><div class="num">--</div><div class="txt2">您的返佩</div></div>
+              <div class="r-card highlight"><div class="num active">20%</div><div class="txt2">总返佩</div></div>
+            </div>
+            <div class="cm-btns">
+              <div class="cm-btn cm-cancel">取消</div>
+              <div class="cm-btn cm-confirm">创建</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">点击轻提示条「去创建」→ 在<b>分享弹层之上</b>叠加打开创建邀请码弹窗（复用邀请好友页同一组件），背景分享弹层变暗作为蒙层。点击「取消」回到无邀请码态；点击「创建」成功后<b>自动刷新为已有邀请码态</b>，回到分享弹层并替换海报底部内容，用户继续完成分享。</div>
+  </div>
+</div>
+
+<style>
+  .sheet-mask {
+    position:absolute; inset:0;
+    background:rgba(0,0,0,0.6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:24px 24px 0 0;
+    overflow:hidden;
+    padding:20px;
+  }
+  .create-modal {
+    width:100%;
+    background:#1c1c1e;
+    border-radius:18px;
+    padding:18px 16px 18px;
+    color:#fff;
+    box-shadow:0 10px 40px rgba(0,0,0,0.5);
+  }
+  .cm-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .cm-t { font-size:16px; font-weight:700; }
+  .cm-x { color:#888; font-size:17px; }
+  .cm-label { font-size:12px; margin-bottom:7px; display:flex; align-items:center; gap:4px; }
+  .star { color:#a855f7; }
+  .cm-input {
+    background:#2a2a2e; border:1px solid #3a3a3e; border-radius:10px;
+    padding:11px 13px; font-size:12px; color:#666; margin-bottom:5px;
+  }
+  .cm-hint { font-size:10px; color:#666; margin-bottom:14px; }
+  .ratio-cards { display:flex; gap:7px; margin:14px 0; }
+  .r-card { flex:1; background:#26262a; border-radius:9px; padding:9px 5px; text-align:center; }
+  .r-card.highlight { background:#fff; }
+  .r-card .num { font-size:14px; font-weight:800; color:#fff; }
+  .r-card .num.active { color:#111; font-size:16px; }
+  .r-card .txt2 { font-size:9.5px; color:#888; margin-top:3px; }
+  .r-card.highlight .txt2 { color:#555; }
+  .cm-btns { display:flex; gap:10px; margin-top:14px; }
+  .cm-btn { flex:1; text-align:center; padding:11px 0; border-radius:22px; font-size:13px; font-weight:600; }
+  .cm-cancel { background:#2c2c2e; color:#ccc; }
+  .cm-confirm { background:#7c3aed; color:#fff; }
+</style>
+
+
+<div class="legend">
+  <h3>布局说明</h3>
+  完全还原真实分享弹层结构：<b>顶部状态栏+返回/六边形图标 → 用户信息行 → 分享弹层（标题+海报+底部保存/分享按钮）</b>，不额外引入图标网格式渠道选择（与实际产品形态不符）。<br><br>
+  轻提示条的插入位置在<b>海报下方、按钮上方</b>，作为弹层内的一个独立模块，不遮挡海报本身，也不影响保存/分享按钮的可点击性，用户可以完全无视提示直接分享。<br><br>
+  邀请码创建流程仍跳转至「邀请好友」页完成，保持与该页创建组件、校验规则完全一致，分享面板内不嵌入创建表单。
+</div>
+
+</body>
+</html>
